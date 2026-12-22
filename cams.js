@@ -113,11 +113,11 @@ void main(){
   vec3 cur=s/W;
   float seam=1.-smoothstep(0.,.22,(m1-m2)/(m1+1e-6));
   cur*=1.-.55*seam*cut;
-  vec2 back=uv+flow(p*2.4,t*.08+4.)*(.0012+.0055*agit);back=(back-.5)*.9992+.5;
-  vec3 old=texture(prev,back).rgb*exp(-dt*mix(.10,.35,dark));
-  vec3 c=mix(old,cur,1.-exp(-dt*mix(1.6,5.,tension)));
+  vec2 back=uv+flow(p*2.4,t*.08+4.)*(.0008+.0030*agit);back=(back-.5)*.9992+.5;
+  vec3 old=texture(prev,back).rgb;old*=exp(-dt*(mix(.10,.35,dark)+1.1*dot(old,vec3(.33))));
+  vec3 c=mix(old,cur,1.-exp(-dt*mix(2.2,6.,tension)));
   float lum=dot(cur,vec3(.33));
-  c=max(c,cur*smoothstep(.55,.85,lum)*.96);
+  c=max(c,cur*smoothstep(.62,.95,lum)*.85);
   o=vec4(c,1.);
 }`;
 /* Pass 2: musical events and air */
@@ -141,14 +141,14 @@ void main(){
     add+=vec3(1.,.93,.82)*(exp(-pow((r-.027)*420.,2.))*.35+exp(-r*r*26000.)*.6)*gr[i].z;}
   vec3 c=texture(src,q).rgb,b=vec3(0.),hz=vec3(0.);
   for(int i=0;i<12;i++){float a=float(i)*2.39996,r=sqrt(float(i)+.5)*(.006+.012*wet);
-    vec3 s=texture(src,q+vec2(cos(a),sin(a))*r/A).rgb;hz+=s;b+=max(s-.55,0.);}
+    vec3 s=texture(src,q+vec2(cos(a),sin(a))*r/A).rgb;hz+=s;b+=max(s-.66,0.);}
   hz/=12.;b/=12.;
   float mist=smoothstep(.35,.8,fb(p*1.3+vec2(t*.03,0.)));
   c=mix(c,hz,clamp(.12+.75*wet*mist,0.,.85));
-  c+=b*(1.1+1.4*wet)+hz*sw*.9+add;
+  c+=b*(.45+.6*wet)+hz*sw*.9+add;
   vec2 v=uv-.5;c*=1.-dot(v,v)*mix(.7,1.5,dark);
   c+=(h2(uv*917.+fract(t))-.5)*.035;
-  c=c/(1.+c*.18)*1.12;
+  c=max(c,0.);c=1.-exp(-c*(1.05+c*.55));c=mix(c,c*c*(3.-2.*c),.25);
   o=vec4(c,1.);
 }`;
 let gl,cv,P1,P2,fb=[],tex=[],dummy,W=0,H=0,cur=0,on=true,t=0,S,asp=1.7,ready=false,fails=0,Hl=null,chords=0,changed=()=>{};
