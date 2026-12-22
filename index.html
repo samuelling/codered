@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Code Red</title>
+<meta name="claude:search" content="Code Red is a generative ambient music instrument with matching visuals, played by geopolitical and security risk signals arranged in four timescale layers. A person picks which feeds drive it, reads each layer, sets its sensitivity and presses play while a slowly melting collage of live public highway cameras, or a dusk landscape, moves with the sound, and a behind-the-scenes drawer shows each feed's trace, the layer arithmetic and a log of musical events. It is a data sonification piece and ambient generator, like a weather-driven drone synth. This draft runs on simulated feeds.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#100a0c;--panel:#1b1215;--line:#3b252a;--ink:#f4ebe8;--dim:#bba8a4;--red:#ff3b2f;--amber:#f2a65a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0;font-weight:700}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 16px;cursor:pointer}
+button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--amber);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.stage{position:relative;height:min(76vh,820px);min-height:420px;background:#07040a;overflow:hidden}
+.stage:fullscreen{height:100vh;max-height:none}
+.stage:fullscreen .hud,.stage:fullscreen #now,.stage:fullscreen .view{opacity:0;transition:opacity .8s}
+.stage.awake:fullscreen .hud,.stage.awake:fullscreen #now,.stage.awake:fullscreen .view{opacity:1}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 4s}
+#gl.live{opacity:1}
+.view{position:absolute;top:12px;right:16px;display:flex;gap:8px}
+.view button{background:#100a0caa;font-size:15px;padding:0 14px}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;left:0;right:0;bottom:0;padding:18px 16px 16px;background:linear-gradient(#10090c00,#100a0cdd)}
+.hud .wrap{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:0}
+.hud h1{font-size:clamp(36px,7vw,56px)}
+.hud p{margin:6px 0 0;color:var(--dim);font-size:16px;max-width:48ch}
+.play{background:var(--red);border-color:var(--red);color:#fff;font-weight:600;font-size:17px;padding:0 26px}
+.play[aria-pressed=true]{background:transparent;color:var(--ink)}
+#now{position:absolute;top:14px;left:16px;right:250px;font-size:14px;color:#f4ebe8cc;text-shadow:0 1px 6px #000}
+</style>
+<section class="stage">
+  <canvas id="cv" aria-label="Landscape that moves with the music"></canvas>
+  <canvas id="gl" aria-label="Collage of live highway cameras that moves with the music"></canvas>
+  <div id="now"></div>
+  <div class="view"><button id="vw">Landscape</button><button id="fs">Full screen</button></div>
+  <div class="hud"><div class="wrap">
+    <div><h1>Code Red</h1><p>Ambient music and light, played by the world's risk signals, from the slow ground to the live rain.</p></div>
+    <div class="hbtn"><button id="bts" aria-expanded="false" aria-controls="panel">Behind the scenes</button><button class="play" id="play" aria-pressed="false">Play</button></div>
+  </div></div>
+</section>
+
+<style>
+.hbtn{display:flex;gap:10px;flex-wrap:wrap}
+#bts{background:#100a0caa;backdrop-filter:blur(6px)}
+#bts[aria-expanded=true]{background:var(--ink);color:var(--bg)}
+.panel{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:#0c0709f2;backdrop-filter:blur(10px);border-left:1px solid var(--line);z-index:10;overflow-y:auto;padding:18px 16px 40px;transform:translateX(100%);transition:transform .3s;visibility:hidden}
+.panel.open{transform:none;visibility:visible}
+.panel header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+.panel h2{font-size:26px}
+.panel h3{font-size:16px;color:var(--amber);margin:20px 0 8px;font-weight:600}
+.panel p{margin:0;color:var(--dim);font-size:14px}
+.fd{display:grid;grid-template-columns:minmax(0,1fr) 92px 3.6em;gap:4px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.fd .nm{font-size:14px;line-height:1.25}
+.fd .nm em{display:block;font-style:normal;color:var(--dim);font-size:13px}
+.fd canvas{width:92px;height:30px;display:block}
+.fd .pc{text-align:end;font-variant-numeric:tabular-nums;font-size:14px}
+.tag{font-size:13px;padding:1px 7px;border-radius:9px;border:1px solid var(--line);margin-left:4px;color:var(--dim)}
+.tag.real{border-color:var(--amber);color:var(--amber)}
+.tag.off{color:#7a6a68}
+.math{font-size:14px;line-height:1.5;display:grid;gap:8px}
+.math div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.math b{color:var(--ink);font-weight:600}
+.math span{color:var(--dim)}
+.math i{font-style:normal;color:var(--red);font-weight:600}
+.log{list-style:none;margin:0;padding:0;font-size:14px}
+.log li{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:8px;padding:5px 0;border-bottom:1px solid #2a1a1e}
+.log time{color:var(--dim);font-variant-numeric:tabular-nums}
+</style>
+<aside class="panel" id="panel" aria-label="Behind the scenes">
+  <header><h2>Behind the scenes</h2><button id="btsX" aria-label="Close panel">Close</button></header>
+  <p>Every feed as it arrives, the arithmetic that turns it into a layer, and each musical event as it fires. Traces show the last minute.</p>
+  <h3>Cameras on screen</h3><div class="math"><div id="pCams"></div></div>
+  <h3>Feeds</h3><div id="pFeeds"></div>
+  <h3>Layer math</h3><div class="math" id="pMath"></div>
+  <h3>Event log</h3><ul class="log" id="pLog"></ul>
+</aside>
+
+<style>
+.tabs{display:flex;gap:8px;padding-top:20px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:16px;padding:20px 0 32px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.step h2{font-size:24px;margin-bottom:4px}
+.step .k{color:var(--red);font-weight:600;font-size:14px}
+.step p.sub{margin:0 0 14px;color:var(--dim);font-size:15px}
+.sample{font-size:13px;color:var(--dim);margin:10px 0 0}
+.grp{margin:0 0 12px}
+.grp b{display:block;font-size:14px;color:var(--amber);font-weight:600;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:22px;cursor:pointer;font-size:15px}
+.chip input{width:18px;height:18px;accent-color:var(--red)}
+.read{display:grid;gap:14px}
+.ly{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:4px 12px;align-items:center}
+.ly h3{font-size:17px}
+.ly small{grid-column:1;color:var(--dim);font-size:13px;line-height:1.2}
+.bar{height:10px;border-radius:5px;background:#2b1b1f;overflow:hidden}
+.bar i{display:block;height:100%;width:50%;background:linear-gradient(90deg,var(--amber),var(--red));transition:width .4s}
+.ly .txt{grid-column:2;font-size:15px}
+.sl{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.2em;gap:12px;align-items:center;margin-bottom:10px}
+.sl output{text-align:end;color:var(--dim);font-size:14px}
+input[type=range]{width:100%;height:44px;accent-color:var(--red);background:none}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.big{width:100%;font-size:19px;min-height:56px}
+</style>
+<main class="wrap">
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tGuide" aria-selected="true">Guided</button>
+    <button role="tab" id="tShop" aria-selected="false">Workshop</button>
+  </div>
+
+  <div id="guide" class="steps">
+    <section class="step"><span class="k">Step 1</span><h2>Choose the feeds</h2>
+      <p class="sub">Each feed plays one layer. Switch one off and its layer rests at a neutral value.</p>
+      <div id="feeds"></div>
+      <p class="sample">Simulated feeds in this draft, except the Doomsday Clock (85 s to midnight, set January 2026). The cameras are live: public highway cameras from <a href="https://cwwp2.dot.ca.gov/vm/streamlist.htm" style="color:var(--amber)">Caltrans</a>. Nothing is recorded.</p>
+    </section>
+    <section class="step"><span class="k">Step 2</span><h2>Read the layers</h2>
+      <p class="sub">Slow layers set the key; fast ones fall through it like weather.</p>
+      <div class="read" id="read"></div>
+    </section>
+    <section class="step"><span class="k">Step 3</span><h2>Set sensitivity</h2>
+      <p class="sub">Gain on each layer's deviation from calm. At 1 the data speaks as is; at 2 small moves become big ones.</p>
+      <div id="sens"></div>
+      <div class="sl"><label for="vol">Volume</label><input type="range" id="vol" min="0" max="1" step="0.01" value="0.8"><output id="volo">80%</output></div>
+    </section>
+    <section class="step"><span class="k">Step 4</span><h2>Play</h2>
+      <p class="sub">Let the feeds drift on their own, or poke the live layer to hear an event land.</p>
+      <button class="play big" id="play2" aria-pressed="false">Play</button>
+      <div class="row">
+        <label class="chip"><input type="checkbox" id="drift" checked> Feeds drift</label>
+        <button id="eWiki">Wikipedia spike</button>
+        <button id="eKev">New exploited vuln</button>
+        <button id="eRan">Ransomware vuln</button>
+      </div>
+    </section>
+  </div>
+
+  <style>
+  .shop{padding:20px 0 40px}
+  .shop h2{font-size:28px;margin-bottom:6px}
+  .shop>p{color:var(--dim);margin:0 0 16px;max-width:70ch}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{color:var(--dim);font-weight:600;font-size:14px}
+  td.v{white-space:nowrap;font-variant-numeric:tabular-nums}
+  </style>
+  <section id="shop" class="shop" hidden>
+    <h2>Every feed, every mapping</h2>
+    <p>Drag a feed to override it (drift pauses while you hold it). Values are in the feed's own units; the engine maps each to 0–1 against the range shown, then to sound.</p>
+    <table class="stack"><thead><tr><th>Feed</th><th>Layer</th><th>Value</th><th>Drives</th><th>Range</th></tr></thead><tbody id="tb"></tbody></table>
+  </section>
+</main>
+
+<script src="cams.js"></script>
+<script>
+{
+const CAM=window.CodeRedCams;
+const $=id=>document.getElementById(id);
+const F=[
+ {id:'clock',name:'Doomsday Clock',layer:0,unit:'s',min:60,max:180,v:85,inv:1,step:1,maps:'Darker mode the closer to midnight'},
+ {id:'gprm',name:'GPR, monthly',layer:0,unit:'',min:50,max:300,v:140,step:1,maps:'Mode; drone weight'},
+ {id:'thr',name:'GPR threats, daily',layer:1,unit:'',min:50,max:400,v:175,step:1,maps:'Suspension: chords that will not land'},
+ {id:'act',name:'GPR acts, daily',layer:1,unit:'',min:50,max:400,v:105,step:1,maps:'Darkness: 7ths, 9ths, lower voicing'},
+ {id:'acled',name:'ACLED events, week',layer:1,unit:'',min:1500,max:4500,v:2700,step:10,maps:'Darkness and chord density'},
+ {id:'gvol',name:'GDELT news volume',layer:2,unit:'z',min:-2,max:4,v:.6,step:.05,maps:'Filter opens; haze thickens'},
+ {id:'gtone',name:'GDELT news tone',layer:2,unit:'',min:-6,max:1,v:-2.4,step:.05,maps:'More negative: bigger, darker reverb'},
+ {id:'wiki',name:'Wikipedia edits',layer:3,unit:'z',min:-2,max:5,v:.3,step:.05,maps:'Spike above 2: a swell sweeps the horizon'},
+ {id:'bsky',name:'Bluesky posts',layer:3,unit:'/s',min:5,max:80,v:28,step:1,maps:'Grain rate of the high shimmer'},
+ {id:'kev',name:'CISA exploited vulns',layer:3,unit:'/day',min:0,max:8,v:1.5,step:.1,maps:'Bell strikes; ransomware ones lower'}
+];
+const FM=Object.fromEntries(F.map(f=>[f.id,f]));
+const L=[{name:'Ground',when:'Yearly, monthly'},{name:'Harmony',when:'Daily, weekly'},{name:'Weather',when:'Hourly'},{name:'Rain',when:'Live'}];
+const MODES=[['Lydian',[0,2,4,6,7,9,11]],['Ionian',[0,2,4,5,7,9,11]],['Mixolydian',[0,2,4,5,7,9,10]],['Dorian',[0,2,3,5,7,9,10]],['Aeolian',[0,2,3,5,7,8,10]],['Phrygian',[0,1,3,5,7,8,10]],['Locrian',[0,1,3,5,6,8,10]]];
+const ROMAN=['I','II','III','IV','V','VI','VII'];
+const cl=x=>Math.max(0,Math.min(1,x));
+let st={vals:Object.fromEntries(F.map(f=>[f.id,f.v])),on:Object.fromEntries(F.map(f=>[f.id,true])),sens:[1,1,1,1],drift:true,vol:.8};
+const S={ground:.5,mode:3,tension:.5,dark:.5,agit:.5,neg:.5,nv:.5,cut:1500,wet:.4,grain:2,kev:1,deg:0,chord:[],chordTxt:'',events:[],bells:[],swells:0};
+const n=id=>{const f=FM[id];if(!st.on[id])return .5;const r=(st.vals[id]-f.min)/(f.max-f.min);return cl(f.inv?1-r:r)};
+const HIST=Object.fromEntries(F.map(f=>[f.id,[]])),LOG=[],T0=performance.now();let panelOpen=false,lastMode=-1;
+function logE(txt){const s=Math.floor((performance.now()-T0)/1000);LOG.unshift({t:`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`,txt});if(LOG.length>40)LOG.pop();if(panelOpen)renderLog()}
+
+function derive(){
+  const s=st.sens;
+  S.ground=cl(.5+(.6*n('clock')+.4*n('gprm')-.5)*s[0]*1.6);
+  S.mode=Math.round(S.ground*6);
+  const thr=st.on.thr?st.vals.thr:150,act=st.on.act?st.vals.act:150;
+  S.tension=cl(.5+(thr/(thr+act)-.5)*3*s[1]);
+  S.dark=cl(.5+(.6*n('act')+.4*n('acled')-.5)*s[1]*1.6);
+  S.nv=n('gvol');S.neg=1-n('gtone');
+  S.agit=cl(.5+(.55*S.nv+.45*S.neg-.5)*s[2]*1.6);
+  S.cut=300+5000*cl(.5+(S.nv-.5)*s[2])*(1-.4*S.neg);
+  S.wet=.2+.65*cl(.5+(S.neg-.5)*s[2]);
+  S.grain=st.on.bsky?(.4+n('bsky')*10)*s[3]:0;
+  S.kev=st.on.kev?st.vals.kev*s[3]:0;
+}
+
+/* ---------- drift of simulated feeds ---------- */
+let held=null,prevWiki=st.vals.wiki;
+function drift(dt){
+  if(st.drift)for(const f of F){
+    if(f.id==='clock'||f.id===held)continue;
+    const span=f.max-f.min,r=[.003,.012,.05,.12][f.layer];
+    let v=st.vals[f.id];
+    v+=(f.v-v)*r*dt*.3+(Math.random()-.5)*span*r*Math.sqrt(dt)*.5;
+    st.vals[f.id]=Math.max(f.min,Math.min(f.max,v));
+  }
+  if(st.drift&&held!=='wiki'&&Math.random()<dt*.025)st.vals.wiki=Math.min(5,st.vals.wiki+2.2+Math.random()*1.6);
+  if(st.on.wiki&&prevWiki<2&&st.vals.wiki>=2)swell();
+  prevWiki=st.vals.wiki;
+}
+
+/* ---------- audio ---------- */
+let ac,master,padBus,filt,wetG,conv,droneG,droneF,grainBus,noiseBuf,playing=false;
+const hz=m=>440*2**((m-69)/12);
+function ir(sec){const r=ac.sampleRate,len=Math.floor(r*sec),b=ac.createBuffer(2,len,r);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}return b}
+function initAudio(){
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  master=ac.createGain();master.gain.value=0;
+  const comp=ac.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=3;
+  master.connect(comp);comp.connect(ac.destination);
+  conv=ac.createConvolver();conv.buffer=ir(7);
+  wetG=ac.createGain();wetG.gain.value=S.wet;conv.connect(wetG);wetG.connect(master);
+  filt=ac.createBiquadFilter();filt.type='lowpass';filt.Q.value=.8;filt.frequency.value=S.cut;
+  padBus=ac.createGain();padBus.gain.value=.6;padBus.connect(filt);
+  const dry=ac.createGain();dry.gain.value=.65;filt.connect(dry);dry.connect(master);filt.connect(conv);
+  grainBus=ac.createGain();grainBus.gain.value=.5;grainBus.connect(conv);
+  const gd=ac.createGain();gd.gain.value=.25;grainBus.connect(gd);gd.connect(master);
+  droneG=ac.createGain();droneG.gain.value=0;droneF=ac.createBiquadFilter();droneF.type='lowpass';droneF.frequency.value=380;
+  droneG.connect(droneF);droneF.connect(master);droneF.connect(conv);
+  [[38,'sine',0,.5],[38,'sawtooth',6,.12],[45,'triangle',-4,.25],[26,'sine',0,.35]].forEach(([m,t,d,g])=>{
+    const o=ac.createOscillator(),og=ac.createGain();o.type=t;o.frequency.value=hz(m);o.detune.value=d;og.gain.value=g;o.connect(og);og.connect(droneG);o.start();
+    const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.03+Math.random()*.05;lg.gain.value=g*.4;lfo.connect(lg);lg.connect(og.gain);lfo.start();
+  });
+  noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+}
+function pad(m,t,dur,g){
+  const out=ac.createGain();out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(g,t+3);out.gain.setValueAtTime(g,t+dur);out.gain.linearRampToValueAtTime(0,t+dur+4.5);
+  const p=ac.createStereoPanner();p.pan.value=Math.random()*1.2-.6;out.connect(p);p.connect(padBus);
+  [['sawtooth',-8,.6],['triangle',7,1]].forEach(([ty,dt,gg])=>{const o=ac.createOscillator(),og=ac.createGain();o.type=ty;o.frequency.value=hz(m);o.detune.value=dt;og.gain.value=gg;o.connect(og);og.connect(out);o.start(t);o.stop(t+dur+4.7)});
+}
+function grainSnd(m){
+  const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(),p=ac.createStereoPanner();
+  o.frequency.value=hz(m);p.pan.value=Math.random()*1.8-.9;
+  const len=.06+Math.random()*.18;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.035,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+  o.connect(g);g.connect(p);p.connect(grainBus);o.start(t);o.stop(t+len+.02);
+}
+function bellSnd(m,low){
+  const t=ac.currentTime,f=hz(m),c=ac.createOscillator(),md=ac.createOscillator(),mg=ac.createGain(),g=ac.createGain();
+  c.frequency.value=f;md.frequency.value=f*(low?2.76:3.5);
+  mg.gain.setValueAtTime(f*(low?4:2.5),t);mg.gain.exponentialRampToValueAtTime(1,t+3);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(low?.22:.16,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+(low?9:7));
+  md.connect(mg);mg.connect(c.frequency);c.connect(g);g.connect(master);g.connect(conv);
+  c.start(t);md.start(t);c.stop(t+9.2);md.stop(t+9.2);
+}
+function swellSnd(){
+  const t=ac.currentTime,s=ac.createBufferSource(),bp=ac.createBiquadFilter(),g=ac.createGain();
+  s.buffer=noiseBuf;s.loop=true;bp.type='bandpass';bp.Q.value=5;
+  bp.frequency.setValueAtTime(180,t);bp.frequency.exponentialRampToValueAtTime(2200,t+4.5);bp.frequency.exponentialRampToValueAtTime(400,t+9);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.28,t+4);g.gain.linearRampToValueAtTime(0,t+9);
+  s.connect(bp);bp.connect(g);g.connect(conv);g.connect(master);s.start(t);s.stop(t+9.2);
+}
+
+/* ---------- composition ---------- */
+const fog=[0,1,2,3].map(i=>({h:.08,th:.1,ph:Math.random()*9,f:.0022+i*.0014,sp:.03+i*.02}));
+function nextChord(){
+  const sc=MODES[S.mode][1];
+  const mv=[3,4,5,1,-1,2,-2];S.deg=(S.deg+mv[Math.floor(Math.random()*mv.length)]+7)%7;
+  if(S.tension>.62&&S.deg===0)S.deg=4;
+  else if(S.tension<.4&&Math.random()<.35)S.deg=0;
+  const idx=[0,2,4];
+  const sus=S.tension>.55;if(sus)idx[1]=Math.random()<.5?1:3;
+  if(S.dark>.45)idx.push(6);
+  if(S.dark>.7)idx.push(8);
+  const base=52-Math.round(S.dark*8);
+  const notes=idx.map(i=>{const k=S.deg+i;return base+sc[k%7]+12*Math.floor(k/7)});
+  if(S.dark>.6)notes.unshift(base-12+sc[S.deg]);
+  S.chord=notes;
+  S.chordTxt=`${ROMAN[S.deg]}${sus?' sus':''}${idx.includes(6)?' 7':''}${idx.includes(8)?' 9':''}, ${notes.length} voices`;
+  fog.forEach((b,i)=>b.th=.05+.13*S.dark+Math.random()*.07*(1+S.tension)+i*.01);
+  CAM?.chord();
+  const dur=6+(1-S.agit)*4;
+  logE(`Chord ${S.chordTxt}${S.tension>.62?', tonic avoided':''}`);
+  if(playing){const t=ac.currentTime+.05;notes.forEach((m,i)=>pad(m,t+i*.35*(1-S.tension*.7),dur,.12/Math.sqrt(notes.length)))}
+  setTimeout(nextChord,dur*1000);
+}
+function grain(){
+  const sc=MODES[S.mode][1],m=74+sc[Math.floor(Math.random()*7)]+(Math.random()<.3?12:0);
+  if(playing)grainSnd(m);
+  const x=Math.random(),y=.08+Math.random()*.4;S.events.push({t:'g',x,y,age:0,life:.9});CAM?.grain(x,y);
+}
+function bell(low){
+  const sc=MODES[S.mode][1],m=(low?55:67)+sc[[0,4,2,6][Math.floor(Math.random()*4)]];
+  if(playing)bellSnd(m,low);
+  logE(low?'Ransomware-linked vuln: low bell':'Exploited vuln added: bell');
+  const x=.1+Math.random()*.8,y=.12+Math.random()*.35;S.events.push({t:'b',low,x,y,age:0,life:8});CAM?.bell(x,y+.15,low);
+}
+function swell(){if(playing)swellSnd();S.events.push({t:'s',age:0,life:9});CAM?.swell();logE(`Wikipedia edits spiked (z ${st.vals.wiki.toFixed(1)}): swell`)}
+
+/* ---------- behind the scenes ---------- */
+const pc=id=>Math.round(n(id)*100)+'%';
+function buildPanel(){
+  $('pFeeds').innerHTML=F.map(f=>`<div class="fd"><div class="nm">${f.name}<span class="tag" id="pt_${f.id}"></span><em id="pv_${f.id}"></em></div><canvas id="pc_${f.id}" width="184" height="60" aria-hidden="true"></canvas><div class="pc" id="pp_${f.id}"></div></div>`).join('');
+}
+function spark(c,h,f){
+  const x=c.getContext('2d'),w=c.width,hh=c.height;x.clearRect(0,0,w,hh);
+  x.strokeStyle='#3b252a';x.lineWidth=1;x.beginPath();x.moveTo(0,hh/2);x.lineTo(w,hh/2);x.stroke();
+  if(h.length<2)return;
+  x.strokeStyle=!st.on[f.id]?'#6b5a58':f.id==='clock'?'#f2a65a':'#ff3b2f';x.lineWidth=2.5;x.beginPath();
+  h.forEach((v,i)=>{const px=w-(h.length-1-i)/239*w,py=hh-4-cl(v)*(hh-8);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
+}
+function renderLog(){$('pLog').innerHTML=LOG.map(e=>`<li><time>${e.t}</time><span>${e.txt}</span></li>`).join('')||'<li><time></time><span>Nothing yet</span></li>'}
+function renderPanel(){
+  F.forEach(f=>{
+    const s=!st.on[f.id]?'off':f.id==='clock'?'real':'sim',tg=$('pt_'+f.id);
+    tg.className='tag '+s;tg.textContent=s==='sim'?'simulated':s==='off'?'off, held at 50%':'real';
+    $('pv_'+f.id).textContent=fmt(f,st.vals[f.id])+(f.inv?', inverted: nearer midnight = higher':'');
+    $('pp_'+f.id).textContent=pc(f.id);
+    spark($('pc_'+f.id),HIST[f.id],f);
+  });
+  const thr=st.on.thr?st.vals.thr:150,act=st.on.act?st.vals.act:150,g=st.sens;
+  $('pMath').innerHTML=`
+  <div><b>Ground</b> <span>= 0.6 × clock ${pc('clock')} + 0.4 × GPR ${pc('gprm')}, gain ${(g[0]*1.6).toFixed(2)} around 0.5 →</span> <i>${S.ground.toFixed(2)}</i><br><span>mode = round(${S.ground.toFixed(2)} × 6) on Lydian…Locrian →</span> <i>${MODES[S.mode][0]}</i></div>
+  <div><b>Harmony</b> <span>tension = threats ÷ (threats + acts) = ${(thr/(thr+act)).toFixed(2)}, gain ${(g[1]*3).toFixed(2)} around 0.5 →</span> <i>${S.tension.toFixed(2)}</i> <span>${S.tension>.55?'· over 0.55: suspended':''}${S.tension>.62?' · over 0.62: tonic avoided':''}</span><br><span>darkness = 0.6 × acts ${pc('act')} + 0.4 × ACLED ${pc('acled')}, gain ${(g[1]*1.6).toFixed(2)} →</span> <i>${S.dark.toFixed(2)}</i> <span>${S.dark>.45?'· adds 7th':''}${S.dark>.6?' · low root':''}${S.dark>.7?' · adds 9th':''}</span></div>
+  <div><b>Weather</b> <span>agitation = 0.55 × volume ${pc('gvol')} + 0.45 × negativity ${Math.round(S.neg*100)}%, gain ${(g[2]*1.6).toFixed(2)} around 0.5 →</span> <i>${S.agit.toFixed(2)}</i><br><span>filter</span> <i>${Math.round(S.cut)} Hz</i> <span>· reverb</span> <i>${Math.round(S.wet*100)}%</i> <span>· haze</span> <i>${Math.round(40+V.agit*260)} motes</i></div>
+  <div><b>Rain</b> <span>grains = (0.4 + 10 × posts ${pc('bsky')}) × ${g[3].toFixed(2)} →</span> <i>${S.grain.toFixed(1)}/s</i><br><span>bells = vulns per day × gain, replayed per minute →</span> <i>${S.kev.toFixed(1)}/min</i><br><span>swell fires when Wikipedia z crosses 2; now</span> <i>${st.vals.wiki.toFixed(1)}</i></div>`;
+  const cs=CAM?.list()||[],q=CAM?.status();
+  $('pCams').innerHTML=!camView?'<span>Switched off: showing the landscape</span>':cs.length?cs.map(c=>`<b>${c.name}</b> <i>${c.w<.02?'standby':Math.round(c.w*100)+'%'}</i>`).join('<br>'):`<span>${camErr?'Cameras cannot load here. They play at linglab.org/codered.':'Connecting to '+(q?.loading||0)+' cameras'}</span>`;
+  renderLog();
+}
+function setPanel(o){panelOpen=o;$('panel').classList.toggle('open',o);$('bts').setAttribute('aria-expanded',o);if(o){renderPanel();$('btsX').focus()}else $('bts').focus()}
+
+/* ---------- visuals ---------- */
+const cv=$('cv'),cx=cv.getContext('2d');let W=1,H=1,dpr=1;
+const ro=new ResizeObserver(()=>{dpr=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)});ro.observe(cv);
+const parts=Array.from({length:320},()=>({x:Math.random(),y:Math.random()*.9,z:Math.random()}));
+const lerp=(a,b,t)=>a+(b-a)*t,mix=(a,b,t)=>a.map((v,i)=>Math.round(lerp(v,b[i],t))),rgb=(c,a=1)=>`rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const V={g:.5,agit:.5,wet:.4};
+let camView=true,camLive=0,camSeen=0,camErr='';
+let tm=0,last=performance.now(),acc=0;
+function frame(now){
+  const dt=Math.min(.1,(now-last)/1000);last=now;tm+=dt;
+  drift(dt);derive();
+  V.g=lerp(V.g,S.ground,dt*.4);V.agit=lerp(V.agit,S.agit,dt*.8);V.wet=lerp(V.wet,S.wet,dt*.8);
+  acc+=dt;
+  if(Math.random()<S.grain*dt)grain();
+  if(Math.random()<S.kev/60*dt)bell(Math.random()<.3);
+  camLive=camView&&CAM?CAM.frame(dt):0;if(camLive)camSeen+=dt;else camSeen=0;$('gl').classList.toggle('live',camSeen>1.5);
+  for(const e of S.events)e.age+=dt;S.events=S.events.filter(e=>e.age<e.life);
+  if(camSeen>6){requestAnimationFrame(frame);return}
+  const g=V.g,hy=H*.6;
+  const top=mix([62,36,88],[9,4,14],g),mid=mix([206,98,98],[70,12,26],g),hor=mix([252,182,106],[178,26,22],g);
+  cx.setTransform(dpr,0,0,dpr,0,0);
+  let gr=cx.createLinearGradient(0,0,0,hy);gr.addColorStop(0,rgb(top));gr.addColorStop(.72,rgb(mid));gr.addColorStop(1,rgb(hor));
+  cx.fillStyle=gr;cx.fillRect(0,0,W,hy+2);
+  cx.fillStyle=rgb(mix([46,24,36],[10,4,7],g));cx.fillRect(0,hy,W,H-hy);
+  const sx=W*.66,rg=cx.createRadialGradient(sx,hy,0,sx,hy,Math.max(W,H)*.5);
+  rg.addColorStop(0,rgb(hor,.6*(1-g*.55)));rg.addColorStop(1,rgb(hor,0));cx.fillStyle=rg;cx.fillRect(0,0,W,H);
+  for(const e of S.events)if(e.t==='s'){const a=Math.sin(Math.PI*e.age/e.life);const sg=cx.createLinearGradient(0,hy-H*.25,0,hy+H*.05);sg.addColorStop(0,rgb(hor,0));sg.addColorStop(.8,rgb([255,224,190],.55*a));sg.addColorStop(1,rgb(hor,0));cx.fillStyle=sg;cx.fillRect(0,hy-H*.25,W,H*.3)}
+  for(const e of S.events)if(e.t==='b'){
+    const a=1-e.age/e.life,x=e.x*W,y=e.y*H,c=e.low?[255,90,70]:[255,236,210];
+    const rr=cx.createRadialGradient(x,y,0,x,y,26);rr.addColorStop(0,rgb(c,a));rr.addColorStop(1,rgb(c,0));cx.fillStyle=rr;cx.beginPath();cx.arc(x,y,26,0,7);cx.fill();
+    cx.strokeStyle=rgb(c,a*.5);cx.lineWidth=1.2;cx.beginPath();cx.arc(x,y,4+e.age*(e.low?34:24),0,7);cx.stroke();
+  }
+  fog.forEach((b,i)=>{
+    b.h=lerp(b.h,b.th,dt*.22);const base=hy+(i-.5)*H*.08;
+    cx.beginPath();cx.moveTo(0,H);
+    for(let x=0;x<=W+8;x+=8){const y=base-H*b.h*(.6+.4*Math.sin(x*b.f+tm*b.sp+b.ph))*(.75+.25*Math.sin(x*b.f*2.4-tm*b.sp*.6));cx.lineTo(x,y)}
+    cx.lineTo(W,H);cx.closePath();
+    cx.fillStyle=rgb(mix(mix(mid,[24,10,16],.45+i*.13),[5,2,5],g*.55+i*.08),.5+i*.13);cx.fill();
+  });
+  const N=Math.round(40+V.agit*260);
+  for(let i=0;i<N;i++){const p=parts[i];p.x+=dt*(.004+.035*V.agit)*(.35+p.z);if(p.x>1)p.x-=1;const s=1+p.z*2;cx.fillStyle=rgb([255,228,214],(.06+.3*V.wet)*p.z);cx.fillRect(p.x*W,(p.y+Math.sin(tm*.25+i)*.01)*H,s,s)}
+  cx.fillStyle=rgb(hor,.04+.14*V.wet*V.agit);cx.fillRect(0,0,W,H);
+  for(const e of S.events)if(e.t==='g'){const a=Math.sin(Math.PI*e.age/e.life);cx.fillStyle=rgb([255,246,236],.8*a);cx.beginPath();cx.arc(e.x*W,e.y*H,1.6,0,7);cx.fill()}
+  requestAnimationFrame(frame);
+}
+
+/* ---------- UI ---------- */
+function fmt(f,v){return (Math.abs(v)>=100?Math.round(v):(+v).toFixed(f.step<1?1:0))+(f.unit?' '+f.unit:'')}
+function buildUI(){
+  $('feeds').innerHTML=L.map((l,i)=>`<div class="grp"><b>${l.name} · ${l.when}</b><div class="chips">${F.filter(f=>f.layer===i).map(f=>`<label class="chip"><input type="checkbox" id="on_${f.id}" ${st.on[f.id]?'checked':''}> ${f.name}</label>`).join('')}</div></div>`).join('');
+  $('read').innerHTML=L.map((l,i)=>`<div class="ly"><h3>${l.name}</h3><div class="bar"><i id="b${i}"></i></div><small>${l.when}</small><div class="txt" id="r${i}"></div></div>`).join('');
+  $('sens').innerHTML=L.map((l,i)=>`<div class="sl"><label for="s${i}">${l.name}</label><input type="range" id="s${i}" min="0" max="2" step="0.05" value="${st.sens[i]}"><output id="so${i}">${st.sens[i].toFixed(2)}</output></div>`).join('');
+  $('tb').innerHTML=F.map(f=>`<tr><td>${f.name}</td><td>${L[f.layer].name}</td><td class="v"><input type="range" id="w_${f.id}" min="${f.min}" max="${f.max}" step="${f.step}" value="${st.vals[f.id]}" aria-label="${f.name}"><span id="wv_${f.id}">${fmt(f,st.vals[f.id])}</span></td><td>${f.maps}</td><td class="v">${f.min} to ${f.max}${f.unit?' '+f.unit:''}</td></tr>`).join('');
+  F.forEach(f=>{
+    $('on_'+f.id).addEventListener('change',e=>{st.on[f.id]=e.target.checked;snap()});
+    const w=$('w_'+f.id);
+    w.addEventListener('pointerdown',()=>held=f.id);
+    w.addEventListener('input',e=>{held=f.id;st.vals[f.id]=+e.target.value;snap()});
+    ['pointerup','change','blur'].forEach(x=>w.addEventListener(x,()=>{if(held===f.id)held=null}));
+  });
+  L.forEach((l,i)=>$('s'+i).addEventListener('input',e=>{st.sens[i]=+e.target.value;$('so'+i).textContent=st.sens[i].toFixed(2);snap()}));
+}
+function readings(){
+  const vals=[S.ground,(S.tension+S.dark)/2,S.agit,cl(S.grain/10*.6+Math.min(1,S.kev/6)*.4)];
+  vals.forEach((v,i)=>$('b'+i).style.width=(v*100).toFixed(0)+'%');
+  $('r0').textContent=`D ${MODES[S.mode][0]}, drone ${S.ground>.6?'heavy':S.ground>.35?'steady':'light'}`;
+  $('r1').textContent=(S.chordTxt||'Waiting for first chord')+(S.tension>.62?', never resolves':'');
+  $('r2').textContent=`Filter ${(S.cut/1000).toFixed(1)} kHz, reverb ${Math.round(S.wet*100)}%`;
+  $('r3').textContent=`${S.grain.toFixed(1)} grains/s, ${S.kev.toFixed(1)} bells/min`;
+  const cl0=camView&&camSeen>1.5&&CAM.list()[0];$('now').textContent=`${MODES[S.mode][0]} · ${S.chordTxt||''}${cl0?' · '+cl0.name:''}`;
+  F.forEach(f=>{if(f.id!==held){$('w_'+f.id).value=st.vals[f.id]}$('wv_'+f.id).textContent=' '+fmt(f,st.vals[f.id]);const a=HIST[f.id];a.push((st.vals[f.id]-f.min)/(f.max-f.min));if(a.length>240)a.shift()});
+  if(S.mode!==lastMode){if(lastMode>=0)logE(`Ground shifted: mode now ${MODES[S.mode][0]}`);lastMode=S.mode}
+  if(panelOpen)renderPanel();
+  if(playing){const t=ac.currentTime;
+    filt.frequency.setTargetAtTime(S.cut,t,1.5);wetG.gain.setTargetAtTime(S.wet,t,2);
+    droneG.gain.setTargetAtTime(.1+.16*S.ground,t,3);droneF.frequency.setTargetAtTime(220+500*(1-S.ground),t,3);
+    master.gain.setTargetAtTime(st.vol,t,.3);}
+}
+async function toggle(){
+  try{
+    if(!ac)initAudio();
+    if(!playing){await ac.resume();playing=true;master.gain.setTargetAtTime(st.vol,ac.currentTime,.5);
+      const t=ac.currentTime+.05;S.chord.forEach((m,i)=>pad(m,t+i*.3,6,.12/Math.sqrt(S.chord.length)));}
+    else{playing=false;master.gain.setTargetAtTime(0,ac.currentTime,.4);setTimeout(()=>{if(!playing)ac.suspend()},2500)}
+  }catch(err){playing=false}
+  ['play','play2'].forEach(id=>{$(id).textContent=playing?'Stop':'Play';$(id).setAttribute('aria-pressed',playing)});
+}
+function tab(shop){$('guide').hidden=shop;$('shop').hidden=!shop;$('tGuide').setAttribute('aria-selected',!shop);$('tShop').setAttribute('aria-selected',shop)}
+function snap(){}
+function start(saved){
+  if(saved&&saved.vals){st={...st,...saved,vals:{...st.vals,...saved.vals},on:{...st.on,...saved.on}}}
+  buildUI();buildPanel();$('drift').checked=st.drift;
+  $('bts').addEventListener('click',()=>setPanel(!panelOpen));$('btsX').addEventListener('click',()=>setPanel(false));
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&panelOpen)setPanel(false)});$('vol').value=st.vol;$('volo').textContent=Math.round(st.vol*100)+'%';
+  $('play').addEventListener('click',toggle);$('play2').addEventListener('click',toggle);
+  $('drift').addEventListener('change',e=>{st.drift=e.target.checked});
+  $('vol').addEventListener('input',e=>{st.vol=+e.target.value;$('volo').textContent=Math.round(st.vol*100)+'%'});
+  $('eWiki').addEventListener('click',()=>{st.vals.wiki=Math.max(st.vals.wiki,2.2+Math.random());if(prevWiki>=2)swell()});
+  $('eKev').addEventListener('click',()=>bell(false));
+  $('eRan').addEventListener('click',()=>bell(true));
+  $('tGuide').addEventListener('click',()=>tab(false));$('tShop').addEventListener('click',()=>tab(true));
+  $('vw').addEventListener('click',()=>{camView=!camView;$('vw').textContent=camView?'Landscape':'Cameras';camSeen=0;CAM?.setOn(camView)});
+  const sg=document.querySelector('.stage');let idle;
+  if(!sg.requestFullscreen)$('fs').hidden=true;
+  $('fs').addEventListener('click',()=>{document.fullscreenElement?document.exitFullscreen():sg.requestFullscreen().catch(()=>{})});
+  document.addEventListener('fullscreenchange',()=>$('fs').textContent=document.fullscreenElement?'Exit full screen':'Full screen');
+  for(const x of['pointermove','pointerdown','focusin'])sg.addEventListener(x,()=>{sg.classList.add('awake');clearTimeout(idle);idle=setTimeout(()=>sg.classList.remove('awake'),2500)});
+  if(CAM)CAM.init($('gl'),S).catch(e=>{camErr=String(e.message||e);console.warn('Code Red cameras:',camErr)});else camErr='missing';
+  derive();nextChord();setInterval(readings,250);readings();
+  requestAnimationFrame(frame);
+}
+window.claude?.hot?.snapshot?.(()=>st);
+window.claude?.hot?.ready?window.claude.hot.ready(d=>start(d)):start(window.claude?.hot?.data??{});
+}
+</script>
+</body></html>
