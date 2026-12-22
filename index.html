@@ -161,7 +161,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red);background:none
   </section>
 </main>
 
-<script src="cams.js"></script>
+<script src="cams.js?v=2"></script>
 <script>
 {
 const CAM=window.CodeRedCams;
@@ -348,7 +348,7 @@ const V={g:.5,agit:.5,wet:.4};
 let camView=true,camLive=0,camSeen=0,camErr='';
 let tm=0,last=performance.now(),acc=0;
 function frame(now){
-  const dt=Math.min(.1,(now-last)/1000);last=now;tm+=dt;
+  const dt=Math.max(0,Math.min(.1,(now-last)/1000));last=now;tm+=dt;
   drift(dt);derive();
   V.g=lerp(V.g,S.ground,dt*.4);V.agit=lerp(V.agit,S.agit,dt*.8);V.wet=lerp(V.wet,S.wet,dt*.8);
   acc+=dt;
