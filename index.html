@@ -122,7 +122,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red);background:none
     <section class="step"><span class="k">Step 1</span><h2>Choose the feeds</h2>
       <p class="sub">Each feed plays one layer. Switch one off and its layer rests at a neutral value.</p>
       <div id="feeds"></div>
-      <p class="sample">Simulated feeds in this draft, except the Doomsday Clock (85 s to midnight, set January 2026). The cameras are live: public highway cameras from <a href="https://cwwp2.dot.ca.gov/vm/streamlist.htm" style="color:var(--amber)">Caltrans</a>. Nothing is recorded.</p>
+      <p class="sample">Bluesky and Wikipedia are live. ACLED is simulated. Behind the scenes shows where every feed stands and how fresh it is. The cameras are live: public highway cameras from <a href="https://cwwp2.dot.ca.gov/vm/streamlist.htm" style="color:var(--amber)">Caltrans</a>. Nothing is recorded.</p>
     </section>
     <section class="step"><span class="k">Step 2</span><h2>Read the layers</h2>
       <p class="sub">Slow layers set the key; fast ones fall through it like weather.</p>
@@ -134,13 +134,13 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red);background:none
       <div class="sl"><label for="vol">Volume</label><input type="range" id="vol" min="0" max="1" step="0.01" value="0.8"><output id="volo">80%</output></div>
     </section>
     <section class="step"><span class="k">Step 4</span><h2>Play</h2>
-      <p class="sub">Let the feeds drift on their own, or poke the live layer to hear an event land.</p>
+      <p class="sub">The feeds play on their own. Use the buttons to try out an event.</p>
       <button class="play big" id="play2" aria-pressed="false">Play</button>
       <div class="row">
-        <label class="chip"><input type="checkbox" id="drift" checked> Feeds drift</label>
-        <button id="eWiki">Wikipedia spike</button>
-        <button id="eKev">New exploited vuln</button>
-        <button id="eRan">Ransomware vuln</button>
+        <label class="chip"><input type="checkbox" id="drift" checked> Let the simulated feed drift</label>
+        <button id="eWiki">Test a swell</button>
+        <button id="eKev">Test a bell</button>
+        <button id="eRan">Test a ransomware bell</button>
       </div>
     </section>
   </div>
@@ -153,18 +153,21 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red);background:none
   th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
   th{color:var(--dim);font-weight:600;font-size:14px}
   td.v{white-space:nowrap;font-variant-numeric:tabular-nums}
+  @media(max-width:600px){.shop thead{display:none}.shop tr{display:block;padding:12px 0;border-bottom:1px solid var(--line)}.shop td{display:block;border:0;padding:2px 0}.shop td:first-child{font-weight:600}.shop td.v{white-space:normal}.shop td:nth-child(2),.shop td:last-child{display:none}}
   </style>
   <section id="shop" class="shop" hidden>
     <h2>Every feed, every mapping</h2>
-    <p>Drag a feed to override it (drift pauses while you hold it). Values are in the feed's own units; the engine maps each to 0–1 against the range shown, then to sound.</p>
+    <p>Drag a feed to set it by hand. It stays where you put it until you go back to the real values. Values are in the feed's own units; the engine maps each to 0–1 against the range shown, then to sound.</p>
+    <p><button id="real" hidden></button></p>
     <table class="stack"><thead><tr><th>Feed</th><th>Layer</th><th>Value</th><th>Drives</th><th>Range</th></tr></thead><tbody id="tb"></tbody></table>
   </section>
 </main>
 
 <script src="cams.js?v=3"></script>
+<script src="feeds.js?v=1"></script>
 <script>
 {
-const CAM=window.CodeRedCams;
+const CAM=window.CodeRedCams,FEED=window.CodeRedFeeds;
 const $=id=>document.getElementById(id);
 const F=[
  {id:'clock',name:'Doomsday Clock',layer:0,unit:'s',min:60,max:180,v:85,inv:1,step:1,maps:'Darker mode the closer to midnight'},
@@ -187,6 +190,7 @@ let st={vals:Object.fromEntries(F.map(f=>[f.id,f.v])),on:Object.fromEntries(F.ma
 const S={ground:.5,mode:3,tension:.5,dark:.5,agit:.5,neg:.5,nv:.5,cut:1500,wet:.4,grain:2,kev:1,deg:0,chord:[],chordTxt:'',events:[],bells:[],swells:0};
 const n=id=>{const f=FM[id];if(!st.on[id])return .5;const r=(st.vals[id]-f.min)/(f.max-f.min);return cl(f.inv?1-r:r)};
 const HIST=Object.fromEntries(F.map(f=>[f.id,[]])),LOG=[],T0=performance.now();let panelOpen=false,lastMode=-1;
+const esc=x=>String(x).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 function logE(txt){const s=Math.floor((performance.now()-T0)/1000);LOG.unshift({t:`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`,txt});if(LOG.length>40)LOG.pop();if(panelOpen)renderLog()}
 
 function derive(){
@@ -205,16 +209,16 @@ function derive(){
 }
 
 /* ---------- drift of simulated feeds ---------- */
-let held=null,prevWiki=st.vals.wiki;
+const over={};let held=null,prevWiki=st.vals.wiki;
+function overUI(){const n=Object.keys(over).length;$('real').hidden=!n;$('real').textContent=`Back to real values (${n} moved by hand)`}
 function drift(dt){
-  if(st.drift)for(const f of F){
-    if(f.id==='clock'||f.id===held)continue;
-    const span=f.max-f.min,r=[.003,.012,.05,.12][f.layer];
+  for(const f of F){
+    if(f.id==='clock'||f.id===held||over[f.id])continue;
     let v=st.vals[f.id];
-    v+=(f.v-v)*r*dt*.3+(Math.random()-.5)*span*r*Math.sqrt(dt)*.5;
+    if(f.id==='acled'){if(!st.drift)continue;const span=f.max-f.min;v+=(f.v-v)*.012*dt*.3+(Math.random()-.5)*span*.012*Math.sqrt(dt)*.5}
+    else{const x=FEED?.value(f.id);if(x==null)continue;v+=(x-v)*(1-Math.exp(-dt*(f.id==='wiki'?1.5:.6)))}
     st.vals[f.id]=Math.max(f.min,Math.min(f.max,v));
   }
-  if(st.drift&&held!=='wiki'&&Math.random()<dt*.025)st.vals.wiki=Math.min(5,st.vals.wiki+2.2+Math.random()*1.6);
   if(st.on.wiki&&prevWiki<2&&st.vals.wiki>=2)swell();
   prevWiki=st.vals.wiki;
 }
@@ -298,13 +302,13 @@ function grain(){
   if(playing)grainSnd(m);
   const x=Math.random(),y=.08+Math.random()*.4;S.events.push({t:'g',x,y,age:0,life:.9});CAM?.grain(x,y);
 }
-function bell(low){
+function bell(low,q){
   const sc=MODES[S.mode][1],m=(low?55:67)+sc[[0,4,2,6][Math.floor(Math.random()*4)]];
   if(playing)bellSnd(m,low);
-  logE(low?'Ransomware-linked vuln: low bell':'Exploited vuln added: bell');
+  logE(q?esc(`${q.id}, ${q.what}, added ${q.added}: ${low?'ransomware, low bell':'bell'}`):`Test: ${low?'ransomware bell':'bell'}`);
   const x=.1+Math.random()*.8,y=.12+Math.random()*.35;S.events.push({t:'b',low,x,y,age:0,life:8});CAM?.bell(x,y+.15,low);
 }
-function swell(){if(playing)swellSnd();S.events.push({t:'s',age:0,life:9});CAM?.swell();logE(`Wikipedia edits spiked (z ${st.vals.wiki.toFixed(1)}): swell`)}
+function swell(test){if(playing)swellSnd();S.events.push({t:'s',age:0,life:9});CAM?.swell();logE(test?'Test: Wikipedia swell':`Wikipedia edits spiked (z ${st.vals.wiki.toFixed(1)}): swell`)}
 
 /* ---------- behind the scenes ---------- */
 const pc=id=>Math.round(n(id)*100)+'%';
@@ -315,14 +319,14 @@ function spark(c,h,f){
   const x=c.getContext('2d'),w=c.width,hh=c.height;x.clearRect(0,0,w,hh);
   x.strokeStyle='#3b252a';x.lineWidth=1;x.beginPath();x.moveTo(0,hh/2);x.lineTo(w,hh/2);x.stroke();
   if(h.length<2)return;
-  x.strokeStyle=!st.on[f.id]?'#6b5a58':f.id==='clock'?'#f2a65a':'#ff3b2f';x.lineWidth=2.5;x.beginPath();
+  x.strokeStyle=!st.on[f.id]?'#6b5a58':f.id==='clock'||FEED?.status(f.id).s==='real'?'#f2a65a':'#ff3b2f';x.lineWidth=2.5;x.beginPath();
   h.forEach((v,i)=>{const px=w-(h.length-1-i)/239*w,py=hh-4-cl(v)*(hh-8);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
 }
 function renderLog(){$('pLog').innerHTML=LOG.map(e=>`<li><time>${e.t}</time><span>${e.txt}</span></li>`).join('')||'<li><time></time><span>Nothing yet</span></li>'}
 function renderPanel(){
   F.forEach(f=>{
-    const s=!st.on[f.id]?'off':f.id==='clock'?'real':'sim',tg=$('pt_'+f.id);
-    tg.className='tag '+s;tg.textContent=s==='sim'?'simulated':s==='off'?'off, held at 50%':'real';
+    const q=FEED?.status(f.id)||{s:'wait',t:'no data yet, held'},[s,tx]=!st.on[f.id]?['off','off, held at 50%']:over[f.id]?['hand','set by hand']:f.id==='clock'?['real','real, Jan 2026']:f.id==='acled'?['sim','simulated']:[q.s,q.t],tg=$('pt_'+f.id);
+    tg.className='tag '+s;tg.textContent=tx;
     $('pv_'+f.id).textContent=fmt(f,st.vals[f.id])+(f.inv?', inverted: nearer midnight = higher':'');
     $('pp_'+f.id).textContent=pc(f.id);
     spark($('pc_'+f.id),HIST[f.id],f);
@@ -332,7 +336,7 @@ function renderPanel(){
   <div><b>Ground</b> <span>= 0.6 × clock ${pc('clock')} + 0.4 × GPR ${pc('gprm')}, gain ${(g[0]*1.6).toFixed(2)} around 0.5 →</span> <i>${S.ground.toFixed(2)}</i><br><span>mode = round(${S.ground.toFixed(2)} × 6) on Lydian…Locrian →</span> <i>${MODES[S.mode][0]}</i></div>
   <div><b>Harmony</b> <span>tension = threats ÷ (threats + acts) = ${(thr/(thr+act)).toFixed(2)}, gain ${(g[1]*3).toFixed(2)} around 0.5 →</span> <i>${S.tension.toFixed(2)}</i> <span>${S.tension>.55?'· over 0.55: suspended':''}${S.tension>.62?' · over 0.62: tonic avoided':''}</span><br><span>darkness = 0.6 × acts ${pc('act')} + 0.4 × ACLED ${pc('acled')}, gain ${(g[1]*1.6).toFixed(2)} →</span> <i>${S.dark.toFixed(2)}</i> <span>${S.dark>.45?'· adds 7th':''}${S.dark>.6?' · low root':''}${S.dark>.7?' · adds 9th':''}</span></div>
   <div><b>Weather</b> <span>agitation = 0.55 × volume ${pc('gvol')} + 0.45 × negativity ${Math.round(S.neg*100)}%, gain ${(g[2]*1.6).toFixed(2)} around 0.5 →</span> <i>${S.agit.toFixed(2)}</i><br><span>filter</span> <i>${Math.round(S.cut)} Hz</i> <span>· reverb</span> <i>${Math.round(S.wet*100)}%</i> <span>· haze</span> <i>${Math.round(40+V.agit*260)} motes</i></div>
-  <div><b>Rain</b> <span>grains = (0.4 + 10 × posts ${pc('bsky')}) × ${g[3].toFixed(2)} →</span> <i>${S.grain.toFixed(1)}/s</i><br><span>bells = vulns per day × gain, replayed per minute →</span> <i>${S.kev.toFixed(1)}/min</i><br><span>swell fires when Wikipedia z crosses 2; now</span> <i>${st.vals.wiki.toFixed(1)}</i></div>`;
+  <div><b>Rain</b> <span>grains = (0.4 + 10 × posts ${pc('bsky')}) × ${g[3].toFixed(2)} →</span> <i>${S.grain.toFixed(1)}/s</i><br><span>bells = new vulns per day (two-week mean) × gain, replayed per minute →</span> <i>${S.kev.toFixed(1)}/min</i><br><span>swell fires when Wikipedia z crosses 2; now</span> <i>${st.vals.wiki.toFixed(1)}</i></div>`;
   const cs=CAM?.list()||[],q=CAM?.status();
   $('pCams').innerHTML=!camView?'<span>Switched off: showing the landscape</span>':cs.length?cs.map(c=>`<b>${c.name}</b> <i>${c.w<.02?'standby':Math.round(c.w*100)+'%'}</i>`).join('<br>'):`<span>${camErr?'Cameras cannot load here. They play at linglab.org/codered.':'Connecting to '+(q?.loading||0)+' cameras'}</span>`;
   renderLog();
@@ -353,7 +357,7 @@ function frame(now){
   V.g=lerp(V.g,S.ground,dt*.4);V.agit=lerp(V.agit,S.agit,dt*.8);V.wet=lerp(V.wet,S.wet,dt*.8);
   acc+=dt;
   if(Math.random()<S.grain*dt)grain();
-  if(Math.random()<S.kev/60*dt)bell(Math.random()<.3);
+  if(Math.random()<S.kev/60*dt){const q=FEED?.vuln();if(q)bell(!!q.ransom,q);}
   camLive=camView&&CAM?CAM.frame(dt):0;if(camLive)camSeen+=dt;else camSeen=0;$('gl').classList.toggle('live',camSeen>1.5);
   for(const e of S.events)e.age+=dt;S.events=S.events.filter(e=>e.age<e.life);
   if(camSeen>6){requestAnimationFrame(frame);return}
@@ -396,7 +400,7 @@ function buildUI(){
     $('on_'+f.id).addEventListener('change',e=>{st.on[f.id]=e.target.checked;snap()});
     const w=$('w_'+f.id);
     w.addEventListener('pointerdown',()=>held=f.id);
-    w.addEventListener('input',e=>{held=f.id;st.vals[f.id]=+e.target.value;snap()});
+    w.addEventListener('input',e=>{held=f.id;over[f.id]=1;overUI();st.vals[f.id]=+e.target.value;snap()});
     ['pointerup','change','blur'].forEach(x=>w.addEventListener(x,()=>{if(held===f.id)held=null}));
   });
   L.forEach((l,i)=>$('s'+i).addEventListener('input',e=>{st.sens[i]=+e.target.value;$('so'+i).textContent=st.sens[i].toFixed(2);snap()}));
@@ -436,9 +440,11 @@ function start(saved){
   $('play').addEventListener('click',toggle);$('play2').addEventListener('click',toggle);
   $('drift').addEventListener('change',e=>{st.drift=e.target.checked});
   $('vol').addEventListener('input',e=>{st.vol=+e.target.value;$('volo').textContent=Math.round(st.vol*100)+'%'});
-  $('eWiki').addEventListener('click',()=>{st.vals.wiki=Math.max(st.vals.wiki,2.2+Math.random());if(prevWiki>=2)swell()});
+  $('eWiki').addEventListener('click',()=>swell(true));
   $('eKev').addEventListener('click',()=>bell(false));
   $('eRan').addEventListener('click',()=>bell(true));
+  $('real').addEventListener('click',()=>{for(const k in over){delete over[k];st.vals[k]=FEED?.value(k)??FM[k].v}overUI()});
+  FEED?.init(id=>st.on[id]);
   $('tGuide').addEventListener('click',()=>tab(false));$('tShop').addEventListener('click',()=>tab(true));
   $('vw').addEventListener('click',()=>{camView=!camView;$('vw').textContent=camView?'Landscape':'Cameras';camSeen=0;CAM?.setOn(camView)});
   const sg=document.querySelector('.stage');let idle;
